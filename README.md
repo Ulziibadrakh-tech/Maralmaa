@@ -1,68 +1,53 @@
 # Maralmaa
 
-A one-page invitation. `index.html` is the whole front end — no build step, no
-dependencies. It is served as a static file; the only moving part is the Send
-button on the last page.
+A one-page invitation. `index.html` is the whole thing — no build step, no
+dependencies, no server. It can be served by any static host.
 
 ## The Send button
 
-The page POSTs the answer as JSON to `/api/reply`, which `api/reply.py` handles
-as a Vercel serverless function and emails on with Gmail. The page reads the
-outcome from the status code, so the two files are a contract:
+The last page POSTs the answer straight to [Web3Forms](https://web3forms.com),
+which emails it on. There is no backend of our own, so there is nothing to
+deploy and nothing to keep running.
 
-| Response | What the page shows |
+The access key in `index.html` is **not a secret**. It is an alias for the inbox
+the answer goes to, and Web3Forms is built for it to ship in the page. The worst
+anyone can do with it is send mail to that same inbox; the key can be rotated by
+asking for a new one.
+
+### What the page shows when it fails
+
+| Outcome | What she sees |
 | --- | --- |
-| `200` | the confirmation page |
-| `422` | "The server didn't accept the answer." |
+| couldn't reach Web3Forms | "Check your connection and try again." |
 | `429` | "Too many attempts; please wait a few minutes." |
-| `404`/`405`/`501` | "There's no server behind this page." |
-| other, with `{"reason": ...}` | names the setup problem — see below |
+| `400`/`401`/`403`, or a `200` whose body isn't `success` | "The form key isn't set up yet." |
+| `422` | "The form didn't accept the answer." |
+| anything else | "Please try again in a minute." |
 
-That last row is deliberate: a misconfiguration says what it is, so it gets
-fixed before she ever meets it.
+The key being missing or revoked names itself rather than hiding inside a
+generic failure, so it gets fixed before she ever meets it.
 
-| `reason` | What the page shows |
-| --- | --- |
-| `not_configured` | "Email isn't set up on the server." |
-| `gmail_login` | "Gmail refused the login." |
-| `gmail_unreachable` | "The server can't reach Gmail." |
+## Setup
 
-## Configuration
+One step, once:
 
-Three environment variables, set on the host and never committed:
+1. Go to [web3forms.com](https://web3forms.com) and enter the address the answer
+   should arrive at. No account and no password — the access key is emailed to
+   that address, which is also how it proves you own it.
+2. Put the key in `index.html`, replacing `PASTE_WEB3FORMS_ACCESS_KEY_HERE`.
 
-| Variable | Value |
-| --- | --- |
-| `GMAIL_USER` | the Gmail address that sends the mail |
-| `GMAIL_APP_PASSWORD` | a 16-character Google [app password](https://myaccount.google.com/apppasswords), **not** the account password |
-| `REPLY_TO_EMAIL` | where the answer lands (optional; defaults to `GMAIL_USER`) |
+The free plan covers 250 answers a month, which is about 249 more than this
+page needs.
 
-An app password needs 2-Step Verification on the Google account. A plain
-account password will come back as `gmail_login`.
-
-On Vercel: Project → Settings → Environment Variables, add all three to
-Production, then redeploy — env vars are read at request time, but an existing
-deployment won't pick up new ones until it is redeployed.
-
-Without these, the page reports "Email isn't set up on the server" rather than
+Until the key is in, the page says "The form key isn't set up yet" rather than
 pretending the answer was sent.
 
 ## Notes
 
-Duplicate suppression and the rate limit live in the function's memory, so they
-reset on a cold start. That is enough to swallow the page's own retry and a
-double click, which is all this needs — there is one guest.
+Nothing dedupes at the other end. The page retries once when it can't reach
+Web3Forms at all, so a reply that was lost on the way back arrives as two
+emails — the `Answer id` field is what tells those two apart.
 
-## Tests
-
-`api/reply.py` is stdlib-only and importable on its own, so it can be exercised
-without deploying. The suite stands up the handler on a local port and checks
-every row of the tables above:
-
-```
-py tests/test_reply.py
-```
-
-It needs no credentials. With none set it asserts the `not_configured` path;
-with bogus ones it asserts that the failure comes back named rather than as a
-bare `500`.
+An earlier version of this did it with a Gmail-backed Python function at
+`/api/reply`. It worked, but it needed a Google app password and a host that
+runs Python. It lives in commit `3b5c930` if that is ever wanted again.
