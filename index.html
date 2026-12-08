@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ebe8e1">
+<meta name="color-scheme" content="only light">
+<meta name="robots" content="noindex, nofollow">
+<title>For Maralmaa</title>
+<meta property="og:title" content="For Maralmaa">
+<meta property="og:description" content="A small question.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ebe8e1'/%3E%3Crect x='5' y='4' width='17' height='22' fill='%23d6cfbf'/%3E%3Cpath d='M3 19C10 17 19 20 29 18' stroke='%2334332f' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Hanken+Grotesk:wght@400;500;600&amp;display=swap">
+<style>
+/* ---------- Tokens: graphite on layered paper ---------- */
+:root{
+  color-scheme:only light;
+  --paper:#ebe8e1;        /* the wall */
+  --paper-hi:#f4f2ed;     /* a fresh sheet */
+  --sheet:#d9d2c3;        /* tracing paper laid on top */
+  --graphite:#34332f;
+  --pencil:#6b6963;
+  --faint:#a7a49c;
+  --hair:rgba(52,51,47,.28);
+  --err:#8a2b1d;
+  --pad:22px;
+  --max:1120px;
+  --serif:"Cormorant Garamond","Iowan Old Style",Georgia,serif;
+  --sans:"Hanken Grotesk","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --swing:cubic-bezier(.62,0,.24,1);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .19 0 0 0 0 .17 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{background:var(--paper);color:var(--graphite)}
+body{font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden;min-height:100vh;min-height:100dvh;background-image:var(--grain)}
+body.is-locked{overflow:hidden}
+#app{position:relative;z-index:1}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;border-radius:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;text-align:inherit}
+button:disabled{cursor:default}
+:focus-visible{outline:1.5px solid var(--graphite);outline-offset:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* ---------- The drawing behind everything (after the reference: a laid sheet, a hairline, a graphite band) ---------- */
+.atmos{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .6s ease}
+.atmos-sheet{position:absolute;left:5vw;top:6vh;width:min(58vw,640px);height:84vh;background:rgba(196,186,164,.2);box-shadow:0 0 0 1px rgba(52,51,47,.04)}
+.atmos-line{position:absolute;left:-2vw;right:-2vw;top:30vh;height:1px;background:rgba(52,51,47,.2);transform:rotate(-.45deg)}
+.atmos-band{position:absolute;left:-3vw;top:61vh;width:min(76vw,900px);height:74px;opacity:.2}
+.atmos-mark{position:absolute;right:9vw;top:12vh;width:70px;height:110px;opacity:.35}
+/* the band and the scribble belong to the opening page; later pages keep only the laid sheet and hairline */
+body:not([data-page="1"]) .atmos-band,body:not([data-page="1"]) .atmos-mark{display:none}
+body[data-page="3"] .atmos{opacity:.45}
+
+/* ---------- Pages ---------- */
+.page{display:none;flex-direction:column;position:relative;width:100%;max-width:var(--max);margin:0 auto;min-height:100vh;min-height:100dvh;
+  padding:calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + var(--pad)) calc(env(safe-area-inset-bottom) + 32px) calc(env(safe-area-inset-left) + var(--pad))}
+.page.is-active{display:flex}
+.page.is-entering{animation:enter .7s var(--ease) both}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+.folio{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--pencil);font-variant-numeric:tabular-nums}
+.display{font-family:var(--serif);font-weight:300;letter-spacing:-.015em;line-height:.98}
+
+/* ---------- 1 · The ask ---------- */
+.p1 .ask{margin:auto 0;padding:36px 0 28px}
+.hello{font-size:15px;color:var(--pencil);margin-bottom:clamp(18px,3vw,28px)}
+.question{font-size:clamp(50px,min(15vw,12vh),148px)}
+.question span{display:block}
+.question span + span{padding-left:.6em}
+.answers{display:flex;align-items:flex-end;gap:14px;min-height:112px}
+.btn-yes{display:block;background:var(--graphite);color:var(--paper-hi);font-size:15px;font-weight:500;letter-spacing:.06em;padding:18px 40px;transform-origin:0 100%;transition:transform .5s var(--ease)}
+.btn-no{display:block;border:1px solid var(--graphite);background:var(--paper-hi);font-size:15px;font-weight:500;letter-spacing:.06em;padding:17px 26px;white-space:nowrap;transform-origin:0 0;
+  transition:left .45s var(--ease),top .45s var(--ease),transform .35s var(--ease),background-color .3s,color .3s}
+.btn-no.is-loose{position:fixed;z-index:20;margin:0}
+.btn-no.is-caved{background:var(--graphite);color:var(--paper-hi);letter-spacing:.02em}
+
+.print{display:block;width:min(46vw,220px,22vh);margin:0 0 28px auto;padding:9px 9px 26px;background:var(--paper-hi);
+  box-shadow:0 0 0 1px rgba(52,51,47,.12),0 22px 30px -22px rgba(40,36,30,.6);transform:rotate(var(--tilt,2deg))}
+.print img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#cfc9bd;filter:grayscale(.18) contrast(.97)}
+.p4 .print{width:min(44vw,190px);margin:0 auto 38px}
+
+/* ---------- 2 · Doors (sheets of paper hung like doors) ---------- */
+.p2 .head{margin-top:clamp(40px,9vh,96px)}
+.title{font-size:clamp(50px,12vw,104px)}
+.lede{font-size:17px;color:var(--pencil);margin-top:18px;max-width:30ch}
+.doors{list-style:none;display:grid;gap:64px;margin:60px 0 36px}
+.door-row{display:grid;grid-template-columns:minmax(0,56%) minmax(0,1fr);column-gap:24px;align-items:end}
+.door-row.is-flip{grid-template-columns:minmax(0,1fr) minmax(0,56%)}
+.door-row.is-flip .door{order:2}
+.door{position:relative;display:block;width:100%;aspect-ratio:5/8;perspective:1600px}
+.door-frame{position:absolute;inset:0;box-shadow:0 0 0 1px var(--hair),0 24px 34px -28px rgba(40,36,30,.55);transform-style:preserve-3d}
+.door-view{position:absolute;inset:0;overflow:hidden;background:var(--paper-hi)}
+.door-view svg{display:block;width:100%;height:100%;opacity:.35;transition:opacity 1.6s ease}
+.door.is-open .door-view svg{opacity:1}
+.leaf{position:absolute;inset:0;background-color:var(--sheet-c);background-image:var(--grain);box-shadow:inset 0 0 0 1px rgba(52,51,47,.14);
+  transform-origin:0 50%;transition:transform 1.3s var(--swing);will-change:transform}
+.leaf::before{content:"";position:absolute;left:9%;top:7%;right:16%;bottom:17%;background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(52,51,47,.08)}
+.leaf::after{content:"";position:absolute;left:0;right:0;top:47%;height:1px;background:var(--leaf-line);transform:rotate(-1.2deg)}
+.door.is-open .leaf{transform:rotateY(-100deg)}
+@media (hover:hover){.door:not(.is-open):hover .leaf{transform:rotateY(-7deg);transition-duration:.6s}}
+.leaf-num{position:absolute;left:12%;top:9%;font-family:var(--serif);font-weight:300;font-size:clamp(30px,8vw,46px);line-height:1;color:var(--leaf-ink)}
+.leaf-mark{position:absolute;right:10%;top:52%;width:22%;height:20%;color:var(--leaf-ink)}
+.door.is-open .leaf-num,.door.is-open .leaf-mark{opacity:0;transition:opacity .3s .2s}
+@media (max-width:859px){
+  /* the right-hand door hinges on the right, so it swings toward the screen edge, away from its text */
+  .door-row.is-flip .leaf{transform-origin:100% 50%}
+  .door-row.is-flip .door.is-open .leaf{transform:rotateY(100deg)}
+  .door-row.is-flip .leaf-mark{right:auto;left:10%}
+}
+@media (max-width:859px) and (hover:hover){.door-row.is-flip .door:not(.is-open):hover .leaf{transform:rotateY(7deg)}}
+.door-text{padding-bottom:2px}
+.door-title{font-family:var(--serif);font-weight:400;font-size:clamp(27px,6.6vw,34px);line-height:1.05;letter-spacing:-.01em}
+.door-teaser{font-size:15px;color:var(--pencil);margin-top:8px;line-height:1.4}
+.door-state{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--pencil);margin-top:18px}
+.door-state::before{content:"";width:18px;height:1px;background:currentColor;flex:none}
+.door-row.is-open .door-state{color:var(--graphite)}
+
+/* ---------- Room: the plan behind a door ---------- */
+.room{position:fixed;inset:0;z-index:50;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background-color:var(--paper);background-image:var(--grain);
+  opacity:0;transform:translateY(28px);transition:opacity .4s ease,transform .6s var(--ease)}
+.room[hidden]{display:none}
+.room.is-in{opacity:1;transform:none}
+.room-in{max-width:1040px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) var(--pad) calc(env(safe-area-inset-bottom) + 60px)}
+.room-close{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 12px);width:44px;height:44px;display:grid;place-items:center;font-size:22px;line-height:1;font-weight:300;border-radius:50%;background:var(--paper-hi);box-shadow:0 0 0 1px var(--hair)}
+.room-tag{font-size:13px;color:var(--pencil);padding-right:56px;margin-bottom:22px}
+.plate{width:min(100%,340px,40vh);margin:0 auto}
+.plate-art{aspect-ratio:5/8;background:var(--paper-hi);box-shadow:0 0 0 1px var(--hair),0 26px 40px -30px rgba(40,36,30,.6)}
+.plate-art svg{display:block;width:100%;height:100%}
+.plate figcaption{font-family:var(--serif);font-style:italic;font-size:17px;color:var(--pencil);margin-top:14px}
+.room-body{padding-top:40px}
+.room-teaser{font-size:15px;color:var(--pencil)}
+.room-title{font-size:clamp(48px,11vw,84px);margin-top:12px}
+.room-plan{font-family:var(--serif);font-size:22px;line-height:1.55;margin-top:26px;max-width:31em}
+.programme{list-style:none;counter-reset:s;margin-top:30px;max-width:34em;border-top:1px solid var(--hair)}
+.programme li{counter-increment:s;display:grid;grid-template-columns:2.2em minmax(0,1fr);padding:13px 0;border-bottom:1px solid var(--hair);font-size:16px;line-height:1.4}
+.programme li::before{content:counter(s);font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.1;color:var(--pencil)}
+.room-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:38px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;font-size:15px;font-weight:500;letter-spacing:.03em;border:1px solid var(--graphite)}
+.btn-dark{background:var(--graphite);color:var(--paper-hi)}
+
+/* ---------- 3 · When ---------- */
+.p3 .head{margin-top:clamp(30px,6vh,68px)}
+.picked{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 0;margin:34px 0 40px;border-top:1px solid var(--graphite);border-bottom:1px solid var(--hair)}
+.picked-num{font-family:var(--serif);font-weight:300;font-size:46px;line-height:.8}
+.picked-label{font-size:13px;color:var(--pencil)}
+.picked-name{font-family:var(--serif);font-size:23px;font-weight:500;line-height:1.2}
+.link{font-size:14px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;min-height:44px;padding:0 4px 0 12px}
+.field{border:0;margin:0 0 40px;min-width:0}
+label.field{display:block}
+[tabindex="-1"]:focus{outline:none}
+.legend{display:block;font-size:13px;font-weight:600;letter-spacing:.02em;margin-bottom:12px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-month{font-family:var(--serif);font-size:27px;font-weight:400}
+.cal-navs{display:flex;gap:8px}
+.cal-nav{width:44px;height:44px;border:1px solid var(--graphite);font-size:18px;display:grid;place-items:center}
+.cal-nav:disabled{border-color:var(--hair);color:var(--faint)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--graphite);border-left:1px solid var(--hair);background:rgba(244,242,237,.6)}
+.cal-grid>*{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.cal-dow{font-size:12px;color:var(--pencil);text-align:center;padding:7px 0}
+.cal-day{aspect-ratio:1;display:grid;place-items:center;font-family:var(--serif);font-size:19px;font-variant-numeric:lining-nums tabular-nums}
+.cal-day:disabled{color:#bdb9b0}
+.cal-day.is-sel{background:var(--graphite);color:var(--paper-hi)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--graphite);background:rgba(244,242,237,.7);min-height:48px;padding:0 16px;font-size:15px;display:inline-flex;align-items:center;gap:9px}
+.chip.is-sel{background:var(--graphite);color:var(--paper-hi)}
+.chip:disabled{border-color:var(--hair);color:var(--faint);background:transparent;text-decoration:line-through}
+.chip.is-suggested::after{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.time-note{font-family:var(--serif);font-size:19px;font-style:italic;margin-top:16px;line-height:1.35}
+.time-note:empty{display:none}
+.time-note small{display:block;font-family:var(--sans);font-style:normal;font-size:13px;color:var(--pencil);margin-top:6px}
+.other{margin-top:12px}
+.other[hidden]{display:none}
+.other input{border:1px solid var(--graphite);border-radius:0;background:var(--paper-hi);min-height:50px;padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none}
+.hint{display:block;font-size:14px;color:var(--pencil);margin:-6px 0 12px}
+textarea{display:block;width:100%;min-height:112px;border:1px solid var(--graphite);border-radius:0;background:var(--paper-hi);padding:12px 14px;font-size:16px;line-height:1.5;resize:vertical;-webkit-appearance:none;appearance:none}
+.btn-send{display:block;width:100%;min-height:62px;padding:0 22px;text-align:left;background:var(--graphite);color:var(--paper-hi);font-size:16px;font-weight:500;letter-spacing:.03em;transition:background-color .2s,color .2s}
+.btn-send:disabled{background:#d6d2c9;color:#97938a}
+.send-status{min-height:22px;margin-top:14px;font-size:14px}
+
+/* ---------- 4 · Done ---------- */
+.p4{justify-content:center;align-items:center;text-align:center;overflow:hidden}
+.done{position:relative;z-index:1;padding-bottom:6vh}
+.pleasure{font-size:clamp(50px,11.5vw,116px)}
+.see{font-family:var(--serif);font-style:italic;font-size:clamp(21px,5.2vw,27px);margin-top:26px}
+.finale{position:absolute;left:0;right:0;top:56%;height:120px;pointer-events:none}
+.finale svg{width:100%;height:100%;display:block}
+.p4.is-entering .finale{animation:draw 2.6s .3s var(--ease) both}
+@keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* ---------- Wider screens ---------- */
+@media (min-width:860px){
+  :root{--pad:44px}
+  .doors{grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;align-items:start}
+  .door-row,.door-row.is-flip{grid-template-columns:1fr;row-gap:26px}
+  .door-row.is-flip .door{order:0}
+  .p1 .ask{max-width:calc(100% - min(300px,26vw) - 64px)}
+  .question{font-size:clamp(64px,8.4vw,118px)}
+  .p1 .print{position:absolute;right:calc(var(--pad) + 2vw);top:50%;width:min(300px,26vw);margin:0;transform:translateY(-54%) rotate(var(--tilt,2deg))}
+  .p3 .when{max-width:580px}
+  .room-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:72px;align-items:start}
+  .plate{position:sticky;top:28px;width:min(100%,46vh)}
+  .room-body{padding-top:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+}
+</style>
+</head>
+<body data-page="1">
+<noscript><p style="padding:24px;font:17px/1.4 Georgia,serif">This page needs JavaScript turned on.</p></noscript>
+
+<!-- Shared pencil filters. In SVG user units: the drawings use a 100×160 box, the page band 1000×120. -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale=".9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="smudge" x="-20%" y="-120%" width="140%" height="340%">
+    <feTurbulence type="fractalNoise" baseFrequency=".05 .6" numOctaves="3" seed="8" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="1.1"/>
+  </filter>
+  <filter id="smudgeL" x="-10%" y="-80%" width="120%" height="260%">
+    <feTurbulence type="fractalNoise" baseFrequency=".006 .09" numOctaves="4" seed="5" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="44" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="5"/>
+  </filter>
+</svg>
+
+<div class="atmos" aria-hidden="true">
+  <span class="atmos-sheet"></span>
+  <span class="atmos-line"></span>
+  <svg class="atmos-band" viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="M10 52C200 44 420 62 640 56S900 48 990 58V76C820 70 640 84 420 78S150 72 10 80Z" fill="#34332f" filter="url(#smudgeL)"/></svg>
+  <svg class="atmos-mark" viewBox="0 0 100 160" id="atmosMark"></svg>
+</div>
+
+<main id="app">
+  <!-- 1 · The ask -->
+  <section class="page p1 is-active" id="p1" aria-labelledby="q1">
+    <p class="folio"><span>1 / 4</span><span>An invitation</span></p>
+    <div class="ask">
+      <figure class="print" id="print1"><img alt="Maralmaa" width="570" height="712" decoding="async"></figure>
+      <p class="hello">Hi Maralmaa. I have a question for you.</p>
+      <h1 class="question display" id="q1"><span>Would you like</span><span>to meet?</span></h1>
+    </div>
+    <div class="answers">
+      <button class="btn-yes" id="yes" type="button">Yes</button>
+      <button class="btn-no" id="no" type="button">No</button>
+    </div>
+  </section>
+
+  <!-- 2 · Doors -->
+  <section class="page p2" id="p2" aria-labelledby="q2">
+    <p class="folio"><span>2 / 4</span><span>Choose a plan</span></p>
+    <div class="head">
+      <h2 class="title display" id="q2">Three plans.</h2>
+      <p class="lede">Open each one to see what we’d do, then pick your favourite.</p>
+    </div>
+    <ol class="doors" id="doors"></ol>
+  </section>
+
+  <!-- 3 · When -->
+  <section class="page p3" id="p3" aria-labelledby="q3">
+    <p class="folio"><span>3 / 4</span><span>Ulaanbaatar time</span></p>
+    <div class="when">
+      <div class="head"><h2 class="title display" id="q3">When suits you?</h2></div>
+
+      <div class="picked">
+        <span class="picked-num" id="pickedNum">I</span>
+        <div>
+          <p class="picked-label">Your choice</p>
+          <p class="picked-name" id="pickedName"></p>
+        </div>
+        <button class="link" id="change" type="button">Change</button>
+      </div>
+
+      <fieldset class="field">
+        <legend class="legend">Date</legend>
+        <div class="cal-head">
+          <p class="cal-month" id="calMonth" aria-live="polite"></p>
+          <div class="cal-navs">
+            <button class="cal-nav" id="calPrev" type="button" aria-label="Previous month">‹</button>
+            <button class="cal-nav" id="calNext" type="button" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="calGrid" role="group" aria-label="Calendar"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="legend">Time</legend>
+        <div class="chips" id="chips"></div>
+        <div class="other" id="other" hidden>
+          <label class="sr" for="otherTime">Pick a time</label>
+          <input type="time" id="otherTime" step="900">
+        </div>
+        <p class="time-note" id="timeNote" aria-live="polite"></p>
+      </fieldset>
+
+      <label class="field" for="note">
+        <span class="legend">Anything I should know?</span>
+        <span class="hint">Food preferences, allergies, anything else. Optional.</span>
+        <textarea id="note" maxlength="600" rows="4"></textarea>
+      </label>
+
+      <button class="btn-send" id="send" type="button" disabled>Send my answer</button>
+      <p class="send-status" id="sendStatus" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 4 · Done -->
+  <section class="page p4" id="p4" aria-labelledby="q4">
+    <div class="finale" aria-hidden="true">
+      <svg viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="M0 50C220 42 430 64 650 56S900 46 1000 56V78C820 72 640 86 420 80S160 72 0 82Z" fill="#34332f" opacity=".32" filter="url(#smudgeL)"/><path d="M0 40L1000 33" stroke="#34332f" stroke-width="1" opacity=".35" vector-effect="non-scaling-stroke"/></svg>
+    </div>
+    <div class="done">
+      <figure class="print" id="print4"><img alt="Maralmaa" width="570" height="712" loading="lazy" decoding="async"></figure>
+      <h2 class="pleasure display" id="q4">See you then, Maralmaa.</h2>
+      <p class="see" id="see"></p>
+    </div>
+  </section>
+</main>
+
+<!-- Room: what's behind a door -->
+<div class="room" id="room" role="dialog" aria-modal="true" aria-labelledby="roomTitle" hidden>
+  <button class="room-close" id="roomClose" type="button" aria-label="Back to the doors">×</button>
+  <div class="room-in" id="roomIn"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= Content ================= */
+const DOORS = [
+  {
+    n: 1, roman: 'I', title: 'Bowling or Pool', teaser: 'A couple of games, then dinner',
+    sheet: '#d9d2c3', ink: '#34332f', line: 'rgba(52,51,47,.3)',
+    plan: 'A bowling alley with pool tables in the back, so you can pick either. Neither of us needs to be good at it. Afterwards we get something to eat nearby.',
+    steps: ['Two games of bowling, or a few rounds of pool', 'Whoever wins picks where we eat', 'Dinner nearby'],
+    range: [660, 1260], note: 'It’s open late, so any time works.',
+    rangeNote: 'Please choose a time between 11am and 9pm.'
+  },
+  {
+    n: 2, roman: 'II', title: 'Canvas & Art', teaser: 'A painting class, then a gallery',
+    sheet: '#e3dccd', ink: '#34332f', line: 'rgba(52,51,47,.24)',
+    plan: 'A painting class where we each paint our own canvas. No experience needed. Afterwards we get coffee and walk around a gallery.',
+    steps: ['A two-hour painting class, everything provided', 'We swap paintings at the end', 'Coffee, then a gallery'],
+    range: [600, 1080], suggest: 'afternoon', note: 'Daylight is best for painting.',
+    rangeNote: 'Studios close early. Please choose a time between 10am and 6pm.'
+  },
+  {
+    n: 3, roman: 'III', title: 'Cocktail Bar', teaser: 'Drinks somewhere quiet',
+    sheet: '#5d5b55', ink: '#ece9e2', line: 'rgba(236,233,226,.3)',
+    plan: 'A quiet cocktail bar where we can actually hear each other. We each order something we haven’t tried before.',
+    steps: ['A drink or two, something new', 'Non-alcoholic is fine too', 'Dessert after, if we’re hungry'],
+    range: [1080, 1380], prefer: 'evening', suggest: 'evening', note: 'Bars open from 6pm.',
+    rangeNote: 'Please choose a time between 6pm and 11pm.'
+  }
+];
+
+const TIMES = [
+  { kind: 'afternoon', name: 'Afternoon', h: 14, m: 0 },
+  { kind: 'golden', name: 'Golden hour' },
+  { kind: 'evening', name: 'Evening', h: 19, m: 0 },
+  { kind: 'other', name: 'Another time' }
+];
+
+/* ================= Pencil drawings (seeded, so every visit draws the same lines) ================= */
+function rng(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const f = v => v.toFixed(2);
+// A tangle of graphite, like a quick hand testing the pencil
+function scribble(r, cx, cy, w, h, n) {
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, k = Math.sqrt(r());
+    d += (i ? 'L' : 'M') + f(cx + Math.cos(a) * w / 2 * k) + ' ' + f(cy + Math.sin(a) * h / 2 * k);
+  }
+  return `<path d="${d}" stroke-width=".22" opacity=".7"/>`;
+}
+// Draw a shape twice, the second pass slightly off, the way a sketch is gone over
+function twice(r, inner) {
+  const dx = f((r() - .5) * .9), dy = f((r() - .5) * .9);
+  return inner + `<g transform="translate(${dx} ${dy})" opacity=".55">${inner}</g>`;
+}
+function circle(r, cx, cy, rad) {
+  return twice(r, `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rad * (1 + (r() - .5) * .08))}" ry="${f(rad * (1 + (r() - .5) * .08))}"/>`);
+}
+const smudge = (x, y, w, h, o) => `<path d="M${x} ${y + h * .3}C${x + w * .3} ${y - h * .2} ${x + w * .7} ${y + h * .4} ${x + w} ${y + h * .1}V${y + h}C${x + w * .6} ${y + h * .7} ${x + w * .3} ${y + h * 1.2} ${x} ${y + h * .8}Z" fill="#34332f" stroke="none" opacity="${o}" filter="url(#smudge)"/>`;
+const OPEN = '<svg viewBox="0 0 100 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">';
+const PEN = '<g fill="none" stroke="#34332f" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)">';
+const PAPER = '<rect width="100" height="160" fill="#f4f2ed"/>';
+
+function drawGame() { // a triangle of ten: the pins from above, or a racked set
+  const r = rng(11);
+  let balls = '';
+  for (let k = 0; k < 4; k++) for (let j = 0; j <= k; j++) balls += circle(r, 50 + (j - k / 2) * 7, 59 + k * 6.4, 3.1);
+  return OPEN + PAPER +
+    '<rect x="8" y="16" width="62" height="120" fill="#d9d2c3" opacity=".45"/>' +
+    smudge(2, 112, 98, 8, .42) + smudge(56, 101, 16, 5, .25) +
+    PEN +
+    '<path d="M0 62L100 64.5" stroke-width=".3" opacity=".6"/>' +
+    twice(r, '<path d="M50 49L30.5 85L69.5 85Z"/>') + balls +
+    circle(r, 64, 102, 3.7) +
+    '<path d="M93 150L67.5 106" stroke-width=".7"/><path d="M93 150L91 146.6" stroke-width="1.4"/>' +
+    scribble(r, 82, 34, 12, 24, 70) +
+    '</g></svg>';
+}
+function drawCanvas() { // a stretched canvas on an easel, already begun
+  const r = rng(29);
+  return OPEN + PAPER +
+    '<rect x="30" y="10" width="62" height="132" fill="#d9d2c3" opacity=".4"/>' +
+    smudge(23, 76, 52, 7, .5) + smudge(56, 46, 16, 9, .22) + smudge(0, 146, 100, 6, .25) +
+    PEN +
+    '<path d="M48 26L27 152M48 26L70 152M48 108V150" stroke-width=".55"/>' +
+    twice(r, '<path d="M20.5 37.5L76.5 36.5L77 105L21 106Z"/>') +
+    '<path d="M15 107.5L82 106.5" stroke-width=".8"/>' +
+    scribble(r, 39, 60, 11, 30, 90) +
+    '<path d="M0 148.5L100 147" stroke-width=".3" opacity=".6"/>' +
+    '</g></svg>';
+}
+function drawCoupe() { // a coupe on the bar, late
+  const r = rng(47);
+  const glass = '<path d="M30 64Q31 87 50 89Q69 87 70 64"/><ellipse cx="50" cy="64" rx="20" ry="2.6"/><path d="M50 89V113"/><ellipse cx="50" cy="114.5" rx="11" ry="1.8"/>';
+  return OPEN + PAPER +
+    '<rect x="6" y="22" width="70" height="120" fill="#d9d2c3" opacity=".4"/>' +
+    smudge(0, 116, 100, 9, .48) + smudge(66, 26, 22, 14, .16) +
+    '<path d="M33.5 71Q50 74 66.5 71Q65 86 50 87Q35 86 33.5 71Z" fill="#34332f" opacity=".16"/>' +
+    PEN +
+    '<path d="M0 113.5L100 112" stroke-width=".3" opacity=".6"/>' +
+    twice(r, glass) +
+    '<path d="M33.5 71Q50 74 66.5 71" stroke-width=".35"/>' +
+    '<path d="M53 76L69 47" stroke-width=".45"/>' + circle(r, 60.5, 61.5, 3) +
+    scribble(r, 22, 40, 10, 16, 45) +
+    '</g></svg>';
+}
+const ART = { 1: drawGame(), 2: drawCanvas(), 3: drawCoupe() };
+const markFor = (seed, n) => { const r = rng(seed); return '<g fill="none" stroke="currentColor" stroke-linecap="round">' + scribble(r, 50, 80, 70, 140, n) + '</g>'; };
+
+/* LOGIC-START */
+/* ---- Ulaanbaatar sunset (NOAA solar approximation). Mongolia is UTC+8 all year, no DST. ---- */
+const UB = { lat: 47.9184, lon: 106.9177, offset: 8, tz: 'Asia/Ulaanbaatar' };
+function sunsetUTCms(y, m, d) {
+  const lat = UB.lat * Math.PI / 180, lon = UB.lon;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const doy = Math.round((Date.UTC(y, m, d) - Date.UTC(y, 0, 1)) / 864e5) + 1;
+  const g = 2 * Math.PI / (leap ? 366 : 365) * (doy - 1 + (17 - 12) / 24); // ~5pm local
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const cosH = Math.cos(90.833 * Math.PI / 180) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl);
+  const ha = Math.acos(Math.min(1, Math.max(-1, cosH))) * 180 / Math.PI;
+  return Date.UTC(y, m, d) + (720 - 4 * (lon - ha) - eq) * 60000;
+}
+function sunsetLocal(y, m, d) {
+  const t = new Date(sunsetUTCms(y, m, d) + UB.offset * 3600000);
+  return { h: t.getUTCHours(), m: t.getUTCMinutes() };
+}
+function goldenStart(y, m, d) { // an hour before sunset, to the nearest quarter hour
+  const s = sunsetLocal(y, m, d);
+  const mins = Math.round((s.h * 60 + s.m - 60) / 15) * 15;
+  return { h: Math.floor(mins / 60), m: mins % 60, sunset: s };
+}
+function fmtTime(h, m) {
+  return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm');
+}
+/* LOGIC-END */
+
+/* ================= Helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wait = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const key = d => d.y * 10000 + d.m * 100 + d.d;
+const addDays = (d, n) => { const t = new Date(Date.UTC(d.y, d.m, d.d + n)); return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() }; };
+const weekday = d => new Date(Date.UTC(d.y, d.m, d.d)).getUTCDay();
+const dateText = (d, year) => WEEKDAYS[weekday(d)] + ', ' + d.d + ' ' + MONTHS[d.m] + (year ? ' ' + d.y : '');
+const iso = d => d.y + '-' + String(d.m + 1).padStart(2, '0') + '-' + String(d.d).padStart(2, '0');
+
+function ubToday() {
+  try {
+    const s = new Intl.DateTimeFormat('en-CA', { timeZone: UB.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const p = s.split('-').map(Number);
+    if (p.length === 3 && p.every(Boolean)) return { y: p[0], m: p[1] - 1, d: p[2] };
+  } catch (e) { /* fall through */ }
+  const t = new Date(Date.now() + UB.offset * 3600000); // UTC+8 by hand
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() };
+}
+
+/* Her photos: a different one on the first and last page, picked fresh on every visit */
+const PHOTOS = ['img/m1.jpg', 'img/m2.jpg', 'img/m3.jpg', 'img/m4.jpg', 'img/m5.jpg'];
+(() => {
+  const pool = PHOTOS.slice();
+  ['#print1', '#print4'].forEach(sel => {
+    const fig = $(sel), src = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    fig.querySelector('img').src = src;
+    fig.style.setProperty('--tilt', ((Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 2.2)).toFixed(2) + 'deg');
+  });
+})();
+
+$('#atmosMark').innerHTML = markFor(5, 110);
+$('#atmosMark').style.color = '#34332f';
+
+/* ================= State ================= */
+const TODAY = ubToday();
+const MIN_DATE = addDays(TODAY, 1);
+const MAX_DATE = addDays(TODAY, 120);
+const S = {
+  page: 1, noAttempts: 0, caved: false, pressedCaved: false, // caved: NO turned into a yes; pressedCaved: she pressed that one
+  opened: new Set(),
+  chosen: null, date: null, time: null, timeAuto: false, otherMins: null,
+  view: { y: MIN_DATE.y, m: MIN_DATE.m }, sending: false, busy: false,
+  rid: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12)
+};
+
+/* The room dialog. While it is open, the page behind can't scroll or take focus. */
+const openDialogs = new Set();
+const closeTimers = {};
+const focusTimers = {};
+function focusLater(name, pick, ms) {
+  clearTimeout(focusTimers[name]);
+  focusTimers[name] = setTimeout(() => { if (openDialogs.has(name)) { const el = pick(); if (el) el.focus({ preventScroll: true }); } }, reduced ? 0 : ms);
+}
+function setDialog(name, open) {
+  if (open) openDialogs.add(name); else openDialogs.delete(name);
+  const on = openDialogs.size > 0, app = $('#app');
+  document.body.classList.toggle('is-locked', on);
+  app.inert = on;
+  if (on) app.setAttribute('aria-hidden', 'true'); else app.removeAttribute('aria-hidden'); // iOS 15.0–15.4 ignore inert
+}
+
+/* ================= Navigation ================= */
+const pages = [null, $('#p1'), $('#p2'), $('#p3'), $('#p4')];
+function go(n, push = true) {
+  if (n === S.page) return;
+  pages[S.page].classList.remove('is-active', 'is-entering');
+  const el = pages[n];
+  el.classList.add('is-active');
+  if (!reduced) { el.classList.remove('is-entering'); void el.offsetWidth; el.classList.add('is-entering'); }
+  S.page = n;
+  document.body.dataset.page = n;
+  window.scrollTo(0, 0);
+  if (push) history.pushState({ page: n }, '');
+  const h = el.querySelector('h1, h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+}
+history.replaceState({ page: 1 }, '');
+window.addEventListener('popstate', e => {
+  if (openDialogs.has('room')) { closeRoom(); history.pushState({ page: S.page }, ''); return; }
+  if (S.page === 4) { history.pushState({ page: 4 }, ''); return; }
+  const p = (e.state && e.state.page) || 1;
+  go(p === 3 && !S.chosen ? 2 : p, false);
+});
+
+/* ================= 1 · YES / NO ================= */
+const yes = $('#yes'), no = $('#no'), ask = $('.p1 .ask');
+let lastEscape = 0, lastTouchEscape = -1e9;
+
+function yesScale() {
+  const maxByWidth = (window.innerWidth - 2 * 20) / yes.offsetWidth;
+  return Math.min(Math.pow(1.17, S.noAttempts), 2.05, maxByWidth);
+}
+function overlap(a, b, pad) {
+  return !(a.right + pad <= b.left || a.left - pad >= b.right || a.bottom + pad <= b.top || a.top - pad >= b.bottom);
+}
+function escapeNo(px, py) {
+  if (S.caved) return;
+  const now = performance.now();
+  if (now - lastEscape < 280) return;
+  lastEscape = now;
+  S.noAttempts++;
+
+  if (!no.classList.contains('is-loose')) {
+    const r = no.getBoundingClientRect();
+    no.style.left = r.left + 'px'; no.style.top = r.top + 'px';
+    no.classList.add('is-loose');
+    void no.offsetWidth;
+  }
+  const sNo = Math.max(0.42, Math.pow(0.84, S.noAttempts));
+  const sYes = yesScale();
+  yes.style.transform = 'scale(' + sYes + ')';
+  no.style.transform = 'scale(' + sNo + ')';
+
+  // Where YES will be once it has grown (it grows from its bottom-left corner)
+  const yr = yes.getBoundingClientRect();
+  const curS = yr.width / yes.offsetWidth || 1;
+  const yL = yr.left, yB = yr.bottom, yW = yr.width / curS * sYes, yH = yr.height / curS * sYes;
+  const yesBox = { left: yL, right: yL + yW, top: yB - yH, bottom: yB };
+  const textBox = ask.getBoundingClientRect();
+
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const w = no.offsetWidth * sNo, h = no.offsetHeight * sNo;
+  const m = 16, top0 = 56;
+  const cur = { x: parseFloat(no.style.left) || 0, y: parseFloat(no.style.top) || 0 };
+  let best = null, bestScore = -1;
+  for (let i = 0; i < 70; i++) {
+    const x = m + Math.random() * Math.max(1, vw - w - 2 * m);
+    const y = top0 + Math.random() * Math.max(1, vh - h - top0 - m);
+    const box = { left: x, right: x + w, top: y, bottom: y + h };
+    if (overlap(box, yesBox, 18)) continue;
+    const dPointer = Math.hypot(x + w / 2 - px, y + h / 2 - py);
+    const dPrev = Math.hypot(x - cur.x, y - cur.y);
+    if (dPointer < 130) continue;
+    const onText = overlap(box, textBox, 4) ? 0.35 : 1;
+    const score = Math.min(dPointer, 420) * onText + Math.min(dPrev, 200) * 0.4 + Math.random() * 40;
+    if (score > bestScore) { bestScore = score; best = { x, y }; }
+  }
+  if (!best) best = { x: m, y: top0 };
+  no.style.left = best.x + 'px';
+  no.style.top = best.y + 'px';
+
+  if (S.noAttempts >= 5) {
+    S.caved = true;
+    setTimeout(() => {
+      no.textContent = 'Fine, yes';
+      no.classList.add('is-caved');
+      no.style.transform = 'scale(1)';
+      requestAnimationFrame(() => {
+        const r = no.getBoundingClientRect();
+        const x = Math.min(Math.max(16, r.left), window.innerWidth - no.offsetWidth - 16);
+        const y = Math.min(Math.max(56, r.top), window.innerHeight - no.offsetHeight - 16);
+        no.style.left = x + 'px'; no.style.top = y + 'px';
+      });
+    }, reduced ? 0 : 420);
+  }
+}
+function distToNo(x, y) {
+  const r = no.getBoundingClientRect();
+  return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+}
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || S.page !== 1 || S.caved) return;
+  if (e.target.closest && e.target.closest('#yes')) return; // hovering YES isn't going for NO
+  if (distToNo(e.clientX, e.clientY) < 46) escapeNo(e.clientX, e.clientY);
+}, { passive: true });
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || S.page !== 1 || S.caved) return;
+  if (e.target.closest && e.target.closest('#yes')) return; // a thumb on YES is a yes, even near NO
+  if (distToNo(e.clientX, e.clientY) < 34) { e.preventDefault(); lastTouchEscape = performance.now(); escapeNo(e.clientX, e.clientY); }
+}, { passive: false });
+no.addEventListener('click', e => {
+  if (S.caved && no.classList.contains('is-caved')) { S.pressedCaved = true; go(2); return; }
+  e.preventDefault();
+  // A touch already made NO run on the press; the click when the finger lifts isn't a new try.
+  if (performance.now() - lastTouchEscape < 1500) return;
+  const r = no.getBoundingClientRect();
+  escapeNo(r.left + r.width / 2, r.top + r.height / 2);
+});
+yes.addEventListener('click', () => { S.pressedCaved = false; go(2); });
+window.addEventListener('resize', () => {
+  if (!no.classList.contains('is-loose')) return;
+  const x = Math.min(parseFloat(no.style.left) || 16, window.innerWidth - no.offsetWidth - 16);
+  const y = Math.min(parseFloat(no.style.top) || 56, window.innerHeight - no.offsetHeight - 16);
+  no.style.left = Math.max(16, x) + 'px'; no.style.top = Math.max(56, y) + 'px';
+});
+
+/* ================= 2 · Doors ================= */
+const doorsEl = $('#doors');
+doorsEl.innerHTML = DOORS.map((D, i) => `
+  <li class="door-row${i === 1 ? ' is-flip' : ''}" data-door="${D.n}" style="--sheet-c:${D.sheet};--leaf-ink:${D.ink};--leaf-line:${D.line}">
+    <button class="door" type="button" data-door="${D.n}" aria-label="Plan ${D.roman}, ${esc(D.title)}. Closed, open it.">
+      <span class="door-frame">
+        <span class="door-view">${ART[D.n]}</span>
+        <span class="leaf">
+          <span class="leaf-num" aria-hidden="true">${D.roman}</span>
+          <svg class="leaf-mark" viewBox="0 0 100 160" aria-hidden="true">${markFor(D.n * 13, 60)}</svg>
+        </span>
+      </span>
+    </button>
+    <div class="door-text">
+      <h3 class="door-title">${esc(D.title)}</h3>
+      <p class="door-teaser">${esc(D.teaser)}</p>
+      <p class="door-state">Tap to open</p>
+    </div>
+  </li>`).join('');
+
+const doorBtn = n => $('.door[data-door="' + n + '"]');
+const doorRow = n => $('.door-row[data-door="' + n + '"]');
+function setDoorState(n) {
+  const row = doorRow(n), btn = doorBtn(n), D = DOORS[n - 1];
+  const open = S.opened.has(n);
+  row.classList.toggle('is-open', open);
+  row.querySelector('.door-state').textContent = open ? 'Opened' : 'Tap to open';
+  btn.setAttribute('aria-label', 'Plan ' + D.roman + ', ' + D.title + '. ' + (open ? 'Open, show the plan.' : 'Closed, open it.'));
+}
+async function swingOpen(n) {
+  S.busy = true; // a door is moving: ignore taps until the room is up
+  try {
+    S.opened.add(n);
+    doorBtn(n).classList.add('is-open');
+    setDoorState(n);
+    await wait(1150);
+    if (S.page === 2) openRoom(n); // she may have gone back meanwhile
+  } finally { S.busy = false; }
+}
+doorsEl.addEventListener('click', e => {
+  const btn = e.target.closest('.door'); if (!btn || S.busy) return;
+  const n = +btn.dataset.door;
+  if (S.opened.has(n)) openRoom(n); else swingOpen(n);
+});
+
+/* ================= Room ================= */
+const room = $('#room'), roomIn = $('#roomIn');
+function openRoom(n) {
+  if (openDialogs.has('room') && +room.dataset.door === n) return; // already showing
+  const D = DOORS[n - 1];
+  room.dataset.door = n;
+  roomIn.innerHTML = `
+    <p class="room-tag">Plan ${D.roman} of III</p>
+    <div class="room-grid">
+      <figure class="plate">
+        <div class="plate-art">${ART[n]}</div>
+      </figure>
+      <div class="room-body">
+        <p class="room-teaser">${esc(D.teaser)}</p>
+        <h2 class="room-title display" id="roomTitle">${esc(D.title)}</h2>
+        <p class="room-plan">${esc(D.plan)}</p>
+        <ol class="programme" aria-label="The plan">${D.steps.map(s => '<li>' + esc(s) + '</li>').join('')}</ol>
+        <div class="room-actions">
+          <button class="btn btn-dark" type="button" id="choose">Choose this one</button>
+          <button class="btn" type="button" id="back">Back to the plans</button>
+        </div>
+      </div>
+    </div>`;
+  $('#choose').addEventListener('click', () => choose(n));
+  $('#back').addEventListener('click', closeRoom);
+
+  clearTimeout(closeTimers.room);
+  room.hidden = false;
+  room.scrollTop = 0;
+  setDialog('room', true);
+  requestAnimationFrame(() => requestAnimationFrame(() => room.classList.add('is-in')));
+  focusLater('room', () => $('#roomClose'), 300);
+}
+function closeRoom() {
+  const n = +room.dataset.door;
+  room.classList.remove('is-in');
+  setDialog('room', false);
+  clearTimeout(closeTimers.room);
+  closeTimers.room = setTimeout(() => { if (!openDialogs.has('room')) { room.hidden = true; roomIn.innerHTML = ''; } }, reduced ? 0 : 450);
+  const b = doorBtn(n); if (b && S.page === 2) b.focus({ preventScroll: true });
+}
+$('#roomClose').addEventListener('click', closeRoom);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && openDialogs.has('room')) closeRoom(); });
+function choose(n) {
+  S.chosen = n;
+  closeRoom();
+  setupWhen();
+  go(3);
+}
+
+/* ================= 3 · When ================= */
+const chipsEl = $('#chips'), timeNote = $('#timeNote'), other = $('#other'), otherTime = $('#otherTime'), sendBtn = $('#send');
+const toHHMM = mins => String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+function inRange(mins) { const r = DOORS[S.chosen - 1].range; return mins >= r[0] && mins <= r[1]; }
+
+function timeFor(kind) {
+  if (kind === 'golden') return S.date ? goldenStart(S.date.y, S.date.m, S.date.d) : null;
+  if (kind === 'other') return S.otherMins == null ? null : { h: Math.floor(S.otherMins / 60), m: S.otherMins % 60 };
+  const t = TIMES.find(x => x.kind === kind); return { h: t.h, m: t.m };
+}
+// A time is offered when it fits the chosen evening's hours. Golden hour depends on the day,
+// so it stays open until a date says otherwise; "Another time" is always open and checked once typed.
+function allowed(kind) {
+  if (kind === 'other') return true;
+  const t = timeFor(kind);
+  return !t || inRange(t.h * 60 + t.m);
+}
+function chipLabel(t) {
+  if (t.kind === 'golden') {
+    if (!S.date) return 'Golden hour';
+    const g = goldenStart(S.date.y, S.date.m, S.date.d);
+    return 'Golden hour, ' + fmtTime(g.h, g.m);
+  }
+  if (t.kind === 'other') return 'Another time';
+  return t.name + ', ' + fmtTime(t.h, t.m);
+}
+function setupWhen() {
+  const D = DOORS[S.chosen - 1];
+  $('#pickedNum').textContent = D.roman;
+  $('#pickedName').textContent = D.title;
+  // A time we picked for her shouldn't follow her to another evening; her own pick should, if it fits.
+  if (S.time && (S.timeAuto || !allowed(S.time))) { S.time = null; S.timeAuto = false; }
+  if (D.prefer && !S.time) { S.time = D.prefer; S.timeAuto = true; }
+  otherTime.min = toHHMM(D.range[0]); otherTime.max = toHHMM(D.range[1]);
+  renderChips(); renderCal(); updateSend();
+}
+function renderChips() {
+  const D = DOORS[S.chosen - 1];
+  const had = chipsEl.contains(document.activeElement) ? document.activeElement.dataset.kind : null;
+  chipsEl.innerHTML = TIMES.map(t => {
+    const ok = allowed(t.kind);
+    const sel = S.time === t.kind;
+    const cls = 'chip' + (sel ? ' is-sel' : '') + (D.suggest === t.kind ? ' is-suggested' : '');
+    return '<button type="button" aria-pressed="' + sel + '" class="' + cls + '" data-kind="' + t.kind + '"' + (ok ? '' : ' disabled') + '>' + esc(chipLabel(t)) + '</button>';
+  }).join('');
+  if (had) { const c = chipsEl.querySelector('[data-kind="' + had + '"]'); if (c && !c.disabled) c.focus({ preventScroll: true }); }
+  other.hidden = S.time !== 'other';
+  renderNote();
+}
+function renderNote() {
+  const D = DOORS[S.chosen - 1];
+  let html = esc(D.note);
+  if (S.time === 'other' && S.otherMins != null && !inRange(S.otherMins)) html = esc(D.rangeNote);
+  if (S.date) { const g = goldenStart(S.date.y, S.date.m, S.date.d); html += '<small>Sunset in Ulaanbaatar that day: ' + fmtTime(g.sunset.h, g.sunset.m) + '</small>'; }
+  timeNote.innerHTML = html;
+}
+chipsEl.addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c || c.disabled) return;
+  S.time = c.dataset.kind;
+  S.timeAuto = false;
+  renderChips();
+  if (S.time === 'other') { otherTime.focus(); if (otherTime.showPicker) { try { otherTime.showPicker(); } catch (err) { /* not allowed here */ } } }
+  updateSend();
+});
+function readOtherTime() {
+  const v = otherTime.value;
+  if (/^\d{2}:\d{2}/.test(v)) { const [h, m] = v.split(':').map(Number); S.otherMins = h * 60 + m; } else S.otherMins = null;
+  renderNote(); updateSend();
+}
+// iOS time wheels may only fire `change`, desktop browsers fire `input` as you type
+otherTime.addEventListener('input', readOtherTime);
+otherTime.addEventListener('change', readOtherTime);
+
+const calGrid = $('#calGrid'), calMonth = $('#calMonth'), calPrev = $('#calPrev'), calNext = $('#calNext');
+function renderCal() {
+  const { y, m } = S.view;
+  const had = calGrid.contains(document.activeElement) ? document.activeElement.dataset.d : null;
+  calMonth.textContent = MONTHS[m] + ' ' + y;
+  const firstDow = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7; // Monday first
+  const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  let html = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => '<span class="cal-dow" aria-hidden="true">' + d + '</span>').join('');
+  for (let i = 0; i < firstDow; i++) html += '<span aria-hidden="true"></span>';
+  for (let d = 1; d <= days; d++) {
+    const dt = { y, m, d }, k = key(dt);
+    const off = k < key(MIN_DATE) || k > key(MAX_DATE);
+    const sel = S.date && key(S.date) === k;
+    html += '<button type="button" class="cal-day' + (sel ? ' is-sel' : '') + '" data-d="' + d + '"' + (off ? ' disabled' : '') + ' aria-pressed="' + !!sel + '" aria-label="' + dateText(dt) + '">' + d + '</button>';
+  }
+  const tail = (7 - (firstDow + days) % 7) % 7;
+  for (let i = 0; i < tail; i++) html += '<span aria-hidden="true"></span>';
+  calGrid.innerHTML = html;
+  if (had) { const b = calGrid.querySelector('[data-d="' + had + '"]:not([disabled])'); if (b) b.focus({ preventScroll: true }); }
+  calPrev.disabled = y * 12 + m <= MIN_DATE.y * 12 + MIN_DATE.m;
+  calNext.disabled = y * 12 + m >= MAX_DATE.y * 12 + MAX_DATE.m;
+}
+calGrid.addEventListener('click', e => {
+  const b = e.target.closest('.cal-day'); if (!b || b.disabled) return;
+  S.date = { y: S.view.y, m: S.view.m, d: +b.dataset.d };
+  // golden hour moves with the day: if it no longer fits this evening, let her choose again
+  if (S.time === 'golden' && !allowed('golden')) { S.time = null; S.timeAuto = false; }
+  renderCal(); renderChips(); updateSend();
+});
+calPrev.addEventListener('click', () => { const t = S.view.y * 12 + S.view.m - 1; S.view = { y: Math.floor(t / 12), m: t % 12 }; renderCal(); if (calPrev.disabled) calNext.focus(); });
+calNext.addEventListener('click', () => { const t = S.view.y * 12 + S.view.m + 1; S.view = { y: Math.floor(t / 12), m: t % 12 }; renderCal(); if (calNext.disabled) calPrev.focus(); });
+$('#change').addEventListener('click', () => go(2));
+
+function chosenTime() {
+  if (!S.time || !allowed(S.time)) return null;
+  const t = timeFor(S.time);
+  if (!t || !inRange(t.h * 60 + t.m)) return null;
+  return t;
+}
+function updateSend() {
+  sendBtn.disabled = S.sending || !(S.date && chosenTime());
+}
+
+/* ================= Send ================= */
+const sendStatus = $('#sendStatus');
+const SEND_ERRORS = {
+  network: 'Not sent. Check your connection and try again.',
+  server: 'Not sent. Please try again in a minute.',
+  busy: 'Not sent. Too many attempts; please wait a few minutes.',
+  // Setup problems name themselves, so they get fixed before she ever meets one.
+  setup: 'Not sent. Email isn’t set up on the server.',
+  login: 'Not sent. Gmail refused the login.',
+  unreachable: 'Not sent. The server can’t reach Gmail.',
+  noserver: 'Not sent. There’s no server behind this page.',
+  rejected: 'Not sent. The server didn’t accept the answer.'
+};
+const SEND_REASONS = { not_configured: 'setup', gmail_login: 'login', gmail_unreachable: 'unreachable' };
+// A SEND_ERRORS key (or 'ok') when the server answered; throws when it couldn't be reached
+async function post(payload) {
+  const ctrl = 'AbortController' in window ? new AbortController() : null;
+  const timer = ctrl && setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch('/api/reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined });
+    if (res.ok) return 'ok';
+    if (res.status === 429) return 'busy';
+    if (res.status === 422) return 'rejected';
+    if ([404, 405, 501].includes(res.status)) return 'noserver'; // a plain file host answered, not main.py
+    const reason = await res.json().then(j => j && j.reason, () => '');
+    return SEND_REASONS[reason] || 'server';
+  } finally { if (timer) clearTimeout(timer); }
+}
+sendBtn.addEventListener('click', async () => {
+  const t = chosenTime(); if (!S.date || !t || S.sending) return;
+  const day = { y: S.date.y, m: S.date.m, d: S.date.d }; // what is sent is what page 4 will say
+  const D = DOORS[S.chosen - 1];
+  const kind = TIMES.find(x => x.kind === S.time);
+  const g = S.time === 'golden' ? goldenStart(day.y, day.m, day.d) : null;
+  const payload = {
+    door: D.n, doorName: D.title, plan: D.plan,
+    dateISO: iso(day),
+    timeText: fmtTime(t.h, t.m), timeLabel: kind ? kind.name : '',
+    sunsetText: g ? fmtTime(g.sunset.h, g.sunset.m) : null,
+    note: Array.from($('#note').value.trim()).slice(0, 600).join(''), // by characters, never splitting an emoji
+    noAttempts: S.noAttempts, caved: S.pressedCaved, rid: S.rid
+  };
+  S.sending = true; updateSend();
+  sendBtn.textContent = 'Sending…'; sendStatus.textContent = '';
+  // Retry once only when the server couldn't be reached. If it answered with an error, retrying
+  // won't help (and the answer id stops a duplicate email if a lost reply was actually sent).
+  let outcome = 'network';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { outcome = await post(payload); break; } catch (err) {
+      outcome = 'network';
+      if (attempt === 0) await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+  S.sending = false;
+  sendBtn.textContent = 'Send my answer';
+  if (outcome !== 'ok') { updateSend(); sendStatus.textContent = SEND_ERRORS[outcome]; return; }
+  $('#see').textContent = dateText(day) + ', ' + fmtTime(t.h, t.m) + '.';
+  go(4);
+});
+
+/* Hook for the automated tests. Only on localhost. */
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+  window.__invite = { S, DOORS, goldenStart, sunsetLocal, go };
+}
+})();
+</script>
+</body>
+</html>
